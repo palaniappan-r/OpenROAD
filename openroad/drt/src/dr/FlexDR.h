@@ -856,7 +856,8 @@ class FlexDRWorker
                               frCoord bloatDist = 0);
   void route_queue_update_queue(const std::vector<RouteQueueEntry>& checks,
                                 const std::vector<RouteQueueEntry>& routes,
-                                std::queue<RouteQueueEntry>& rerouteQueue);
+                                std::queue<RouteQueueEntry>& rerouteQueue,
+                                bool seeded_order = false);
   void route_queue_update_queue(
       const std::vector<std::unique_ptr<frMarker>>& markers,
       std::queue<RouteQueueEntry>& rerouteQueue,
@@ -969,6 +970,7 @@ class FlexDRWorker
   void modBlockedPlanar(const odb::Rect& box, frMIdx z, bool setBlock);
   void modBlockedVia(const odb::Rect& box, frMIdx z, bool setBlock);
 
+  // Returns true if seeded swaps were applied after sorting.
   bool mazeIterInit_sortRerouteNets(int mazeIter,
                                     std::vector<drNet*>& rerouteNets);
 

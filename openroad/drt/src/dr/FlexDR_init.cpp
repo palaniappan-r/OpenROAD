@@ -2426,6 +2426,7 @@ void FlexDRWorker::route_queue_addMarkerCost()
 void FlexDRWorker::route_queue_init_queue(
     std::queue<RouteQueueEntry>& rerouteQueue)
 {
+  bool seeded_order = false;
   frOrderedIdSet<frBlockObject*> uniqueVictims;
   frOrderedIdSet<frBlockObject*> uniqueAggressors;
   std::vector<RouteQueueEntry> checks;
@@ -2450,7 +2451,7 @@ void FlexDRWorker::route_queue_init_queue(
       ripupNets.push_back(net.get());
     }
     // sort nets
-    mazeIterInit_sortRerouteNets(0, ripupNets);
+    seeded_order = mazeIterInit_sortRerouteNets(0, ripupNets);
     for (auto& net : ripupNets) {
       routes.emplace_back(net, 0, true, nullptr);
       // reserve via because all nets are ripped up
@@ -2479,7 +2480,7 @@ void FlexDRWorker::route_queue_init_queue(
       }
     }
     // sort nets
-    mazeIterInit_sortRerouteNets(0, ripupNets);
+    seeded_order = mazeIterInit_sortRerouteNets(0, ripupNets);
     for (auto& net : ripupNets) {
       routes.emplace_back(net, 0, true, nullptr);
       initMazeCost_via_helper(net, true);
@@ -2493,7 +2494,7 @@ void FlexDRWorker::route_queue_init_queue(
       }
     }
     // sort nets
-    mazeIterInit_sortRerouteNets(0, ripupNets);
+    seeded_order = mazeIterInit_sortRerouteNets(0, ripupNets);
     for (auto& net : ripupNets) {
       routes.emplace_back(net, 0, true, nullptr);
       // reserve via because all nets are ripped up
@@ -2517,13 +2518,14 @@ void FlexDRWorker::route_queue_init_queue(
   } else {
     std::cout << "Error: unsupported ripup mode\n";
   }
-  route_queue_update_queue(checks, routes, rerouteQueue);
+  route_queue_update_queue(checks, routes, rerouteQueue, seeded_order);
 }
 
 void FlexDRWorker::route_queue_update_queue(
     const std::vector<RouteQueueEntry>& checks,
     const std::vector<RouteQueueEntry>& routes,
-    std::queue<RouteQueueEntry>& rerouteQueue)
+    std::queue<RouteQueueEntry>& rerouteQueue,
+    const bool seeded_order)
 {
   auto sorted_routes = routes;
   auto sorted_checks = checks;
@@ -2538,7 +2540,10 @@ void FlexDRWorker::route_queue_update_queue(
                                    getBlockObjectSortKey(rhs.block),
                                    getBlockObjectSortKey(rhs.checkingObj));
         };
-  std::ranges::sort(sorted_routes, compare_route_queue_entry);
+  // Sorting by name here would undo the seeded swaps.
+  if (!seeded_order) {
+    std::ranges::sort(sorted_routes, compare_route_queue_entry);
+  }
   std::ranges::sort(sorted_checks, compare_route_queue_entry);
   for (auto& route : sorted_routes) {
     rerouteQueue.push(route);
